@@ -1,10 +1,8 @@
 import sqlite3
 from datetime import datetime
 
-DB = "keuangan.db"
-
-def init_budget():
-db = sqlite3.connect(DB)
+def init_budget(db_path="keuangan.db"):
+db = sqlite3.connect(db_path)
 
 db.execute("""
 CREATE TABLE IF NOT EXISTS anggaran (
@@ -17,16 +15,16 @@ CREATE TABLE IF NOT EXISTS anggaran (
 db.commit()
 db.close()
 
-def set_anggaran(nominal, bulan=None):
-init_budget()
+def set_anggaran(nominal, bulan=None, db_path="keuangan.db"):
+if nominal <= 0:
+raise ValueError("Anggaran harus lebih dari nol")
 
 if bulan is None:
     bulan = datetime.now().strftime("%Y-%m")
 
-if nominal <= 0:
-    raise ValueError("Anggaran harus lebih dari nol")
+init_budget(db_path)
 
-db = sqlite3.connect(DB)
+db = sqlite3.connect(db_path)
 
 db.execute("""
 INSERT INTO anggaran (bulan, nominal)
@@ -38,13 +36,13 @@ DO UPDATE SET nominal=excluded.nominal
 db.commit()
 db.close()
 
-def laporan_anggaran(bulan=None):
-init_budget()
-
+def laporan_anggaran(bulan=None, db_path="keuangan.db"):
 if bulan is None:
-    bulan = datetime.now().strftime("%Y-%m")
+bulan = datetime.now().strftime("%Y-%m")
 
-db = sqlite3.connect(DB)
+init_budget(db_path)
+
+db = sqlite3.connect(db_path)
 
 anggaran = db.execute(
     "SELECT nominal FROM anggaran WHERE bulan=?",
@@ -64,7 +62,7 @@ batas = anggaran[0] if anggaran else 0
 sisa = batas - pengeluaran
 
 persentase = (
-    (pengeluaran / batas) * 100
+    pengeluaran / batas * 100
     if batas > 0 else 0
 )
 
