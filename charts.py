@@ -1,13 +1,11 @@
 import sqlite3
 from datetime import datetime
 
-DB = "keuangan.db"
-
-def statistik_bulanan(bulan=None):
+def statistik_bulanan(bulan=None, db_path="keuangan.db"):
 if bulan is None:
 bulan = datetime.now().strftime("%Y-%m")
 
-db = sqlite3.connect(DB)
+db = sqlite3.connect(db_path)
 
 pemasukan = db.execute("""
     SELECT COALESCE(SUM(nominal), 0)
@@ -32,11 +30,11 @@ return {
     "saldo": pemasukan - pengeluaran
 }
 
-def statistik_harian(bulan=None):
+def statistik_harian(bulan=None, db_path="keuangan.db"):
 if bulan is None:
 bulan = datetime.now().strftime("%Y-%m")
 
-db = sqlite3.connect(DB)
+db = sqlite3.connect(db_path)
 
 rows = db.execute("""
     SELECT tanggal, jenis, SUM(nominal)
