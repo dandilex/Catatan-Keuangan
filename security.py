@@ -3,21 +3,32 @@ import hashlib
 import secrets
 import hmac
 
-DB = "keuangan.db"
-
-def init_security():
-db = sqlite3.connect(DB)
+def init_security(db_path):
+db = sqlite3.connect(db_path)
 
 db.execute("""
-CREATE TABLE IF NOT EXISTS keamanan (
-    id INTEGER PRIMARY KEY,
-    salt TEXT NOT NULL,
-    pin_hash TEXT NOT NULL
-)
+    CREATE TABLE IF NOT EXISTS keamanan (
+        id INTEGER PRIMARY KEY,
+        salt TEXT NOT NULL,
+        pin_hash TEXT NOT NULL
+    )
 """)
 
 db.commit()
 db.close()
+
+def pin_tersedia(db_path):
+init_security(db_path)
+
+db = sqlite3.connect(db_path)
+
+data = db.execute(
+    "SELECT id FROM keamanan WHERE id=1"
+).fetchone()
+
+db.close()
+
+return data is not None
 
 def buat_hash(pin, salt):
 return hashlib.pbkdf2_hmac(
@@ -27,37 +38,38 @@ bytes.fromhex(salt),
 200000
 ).hex()
 
-def buat_pin(pin):
+def buat_pin(pin, db_path):
 if not pin.isdigit() or len(pin) != 6:
-raise ValueError("PIN harus 6 digit angka")
+raise ValueError("PIN harus terdiri dari 6 angka")
 
-init_security()
+init_security(db_path)
 
 salt = secrets.token_hex(16)
-pin_hash = buat_hash(pin, salt)
+hasil = buat_hash(pin, salt)
 
-db = sqlite3.connect(DB)
+db = sqlite3.connect(db_path)
 
-db.execute("DELETE FROM keamanan")
-db.execute(
-    "INSERT INTO keamanan (id, salt, pin_hash) VALUES (1, ?, ?)",
-    (salt, pin_hash)
-)
+db.execute("""
+    INSERT OR REPLACE INTO keamanan
+    (id, salt, pin_hash)
+    VALUES (1, ?, ?)
+""", (salt, hasil))
 
 db.commit()
 db.close()
 
-def verifikasi_pin(pin):
+def verifikasi_pin(pin, db_path):
 if not pin.isdigit() or len(pin) != 6:
 return False
 
-init_security()
+init_security(db_path)
 
-db = sqlite3.connect(DB)
+db = sqlite3.connect(db_path)
 
-data = db.execute(
-    "SELECT salt, pin_hash FROM keamanan WHERE id=1"
-).fetchone()
+data = db.execute("""
+    SELECT salt, pin_hash
+    FROM keamanan WHERE id=1
+""").fetchone()
 
 db.close()
 
